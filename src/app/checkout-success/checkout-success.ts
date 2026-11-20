@@ -23,7 +23,7 @@ const ENTITLED = new Set(['active', 'trialing', 'past_due']);
         } @else if (teamState === 'slow') {
           <h1>Payment received</h1>
           <p>Your plan is still being activated. It should appear within a minute — refresh your dashboard if it hasn't. Please don't pay again.</p>
-          <a routerLink="/pages" class="btn btn-primary">Go to Dashboard</a>
+          <a routerLink="/dashboard" class="btn btn-primary">Go to Dashboard</a>
         } @else if (teamState === 'ready') {
           <h1>Your team workspace is ready</h1>
           <p>Invite your teammates to start working together.</p>
@@ -31,7 +31,7 @@ const ENTITLED = new Set(['active', 'trialing', 'past_due']);
         } @else {
           <h1>You're all set!</h1>
           <p>Your subscription is now active. Thanks for choosing EZ Snippet.</p>
-          <a routerLink="/pages" class="btn btn-primary">Go to Dashboard</a>
+          <a routerLink="/dashboard" class="btn btn-primary">Go to Dashboard</a>
         }
       </div>
     </div>

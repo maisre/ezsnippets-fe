@@ -18,8 +18,6 @@
         </label>
       }
       <a routerLink="/dashboard" class="nav-link">Dashboard</a>
-      <a routerLink="/pages" class="nav-link">Pages</a>
-      <a routerLink="/layouts" class="nav-link">Layouts</a>
       @if (activeWorkspace() && !activeWorkspace()!.personal) {
         <a routerLink="/team" class="nav-link">Team</a>
       }
@@ -73,8 +71,6 @@
           <h2 class="footer-heading" id="footer-product">Product</h2>
           @if (isAuthenticated$ | async) {
             <a routerLink="/dashboard">Dashboard</a>
-            <a routerLink="/pages">Pages</a>
-            <a routerLink="/layouts">Layouts</a>
             <a routerLink="/account">Account</a>
           } @else {
             <a routerLink="/pricing">Pricing</a>

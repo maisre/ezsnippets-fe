@@ -89,7 +89,7 @@ export class Signup {
           if (this.returnUrl) {
             this.router.navigateByUrl(this.returnUrl);
           } else {
-            this.router.navigate(['/pages']);
+            this.router.navigate(['/dashboard']);
           }
         },
         error: (error) => {

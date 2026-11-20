@@ -9,7 +9,7 @@
   <!-- ===== Action bar ===== -->
   <header class="edit-topbar">
     <div class="crumb">
-      <button type="button" class="crumb-back" (click)="router.navigate(['/pages'])">Pages</button>
+      <button type="button" class="crumb-back" (click)="router.navigate(['/dashboard'])">Dashboard</button>
       <span class="sep">/</span>
       <span class="crumb-title">{{ page.name || page.id }}</span>
       <span class="crumb-by" *ngIf="creators.labelFor(page.createdBy) as by">by {{ by }}</span>
@@ -678,12 +678,12 @@
 
 <div *ngIf="!page && loadError" class="edit-loading">
   <p class="form-error">{{ loadError }}</p>
-  <button type="button" class="btn" (click)="router.navigate(['/pages'])">Back to Pages</button>
+  <button type="button" class="btn" (click)="router.navigate(['/dashboard'])">Back to Dashboard</button>
 </div>
 
 <div *ngIf="!pageId" class="edit-loading">
   <p>No page ID provided</p>
-  <button type="button" class="btn" (click)="router.navigate(['/pages'])">Back to Pages</button>
+  <button type="button" class="btn" (click)="router.navigate(['/dashboard'])">Back to Dashboard</button>
 </div>
 
 <app-save-template-dialog

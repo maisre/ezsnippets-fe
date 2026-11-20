@@ -5,8 +5,6 @@ import { Signup } from './signup/signup';
 import { ForgotPassword } from './forgot-password/forgot-password';
 import { ResetPassword } from './reset-password/reset-password';
 import { Pricing } from './pricing/pricing';
-import { Pages } from './pages/pages';
-import { Layouts } from './layouts/layouts';
 import { Account } from './account/account';
 import { Dashboard } from './dashboard/dashboard';
 import { CheckoutSuccess } from './checkout-success/checkout-success';
@@ -44,9 +42,11 @@ export const routes: Routes = [
   // The editors are the heaviest screens (drag and drop, preview, snippet
   // library) and only signed-in users reach them, so they load on demand.
   { path: 'p/edit/:id', title: 'Edit page · EZ Snippet', loadComponent: () => import('./page-edit/page-edit').then((m) => m.PageEdit), canActivate: [authGuard], data: { hideFooter: true } },
-  { path: 'pages', title: 'Pages · EZ Snippet', component: Pages, canActivate: [authGuard] },
+  // The dashboard lists pages and layouts together; the old list screens
+  // redirect so bookmarks and old links still land somewhere useful.
+  { path: 'pages', redirectTo: 'dashboard' },
   { path: 'l/edit/:id', title: 'Edit layout · EZ Snippet', loadComponent: () => import('./layout-edit/layout-edit').then((m) => m.LayoutEdit), canActivate: [authGuard], data: { hideFooter: true } },
-  { path: 'layouts', title: 'Layouts · EZ Snippet', component: Layouts, canActivate: [authGuard] },
+  { path: 'layouts', redirectTo: 'dashboard' },
   { path: 'account', title: 'Account · EZ Snippet', component: Account, canActivate: [authGuard] },
   { path: 'team', title: 'Team · EZ Snippet', component: Team, canActivate: [authGuard] },
   // Public — invitees usually don't have an account yet. See invite.ts.
