@@ -41,6 +41,7 @@ import {
   SnippetOverride,
   SnippetFilters,
   LicensingImage,
+  FreeImageCount,
   Template,
   ImageFillMode,
   ImageFillSummary,
@@ -241,6 +242,8 @@ export class LayoutEdit implements OnInit {
   // Collection created from the layout's images, affiliate-wrapped). Null until
   // generated; not persisted — an ez-background cron reaps the collection by age.
   collectionsEnabled = false;
+  // Free stock photos (e.g. Pixabay): nothing to license for these.
+  freeImages: FreeImageCount[] = [];
   licenseAllUrl: string | null = null;
   generatingCollection = false;
   collectionError = '';
@@ -442,6 +445,7 @@ export class LayoutEdit implements OnInit {
       next: (data) => {
         this.licensing = data.images;
         this.collectionsEnabled = data.collectionsEnabled;
+        this.freeImages = data.freeImages ?? [];
         this.licenseAllUrl = null;
         this.collectionError = '';
         this.licensingLoading = false;
@@ -475,6 +479,13 @@ export class LayoutEdit implements OnInit {
         this.generatingCollection = false;
       },
     });
+  }
+
+  /** "12 photos from Pixabay", for the note that free photos need no license. */
+  get freeImagesSummary(): string {
+    return this.freeImages
+      .map((f) => `${f.count} photo${f.count === 1 ? '' : 's'} from ${f.label}`)
+      .join(' and ');
   }
 
   exportLicensingCsv() {
@@ -1232,9 +1243,9 @@ export class LayoutEdit implements OnInit {
   }
 
   private imageFillError(error: any): string {
-    // 401 means the Shutterstock token is missing server-side, which is a
-    // config problem rather than anything the user can fix.
-    if (error?.status === 401) return 'Image search is not configured. Check the server settings.';
+    // 503 means no photo source is set up server-side, which is a config
+    // problem rather than anything the user can fix.
+    if (error?.status === 503) return 'Image search is not configured. Check the server settings.';
     // 422: the keyword search found nothing; the server's message says so.
     if (error?.status === 422 && error?.error?.message) return error.error.message;
     return 'Could not find images. Please try again.';

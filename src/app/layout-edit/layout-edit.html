@@ -676,14 +676,18 @@
   </div>
 
   <div class="drawer-body" *ngIf="finalizeTab === 'licensing'">
-    <p class="lic-intro">
+    <p class="lic-intro" *ngIf="licensing.length">
       Your download uses <b>watermarked preview images</b>. License these on Shutterstock —
       or send the list to your client to license on their own account — before publishing.
     </p>
     <div class="lic-loading" *ngIf="licensingLoading">Loading images…</div>
     <p class="form-error" *ngIf="licensingError">{{ licensingError }}</p>
     <div class="empty-state" *ngIf="!licensingLoading && !licensingError && licensing.length === 0">
-      No Shutterstock images on this layout yet. Use <strong>Find images with AI</strong> first.
+      <ng-container *ngIf="freeImages.length; else noStock">
+        Nothing to license. This site uses {{ freeImagesSummary }}, which are free to use
+        and are included in your download.
+      </ng-container>
+      <ng-template #noStock>No stock photos that need a license on this site.</ng-template>
     </div>
 
     <!-- One-click "license everything" via an on-demand Shutterstock Collection -->
@@ -715,6 +719,10 @@
       </div>
       <a class="btn sm" [href]="img.licenseUrl" target="_blank" rel="noopener">License ↗</a>
     </div>
+    <p class="lic-hint" *ngIf="licensing.length && freeImages.length">
+      Also on this site: {{ freeImagesSummary }}. Those are free to use and need no license.
+    </p>
+
     <div class="lic-foot" *ngIf="licensing.length">
       <button type="button" class="btn" (click)="exportLicensingCsv()">Export list (CSV)</button>
       <span class="lic-total">{{ licensing.length }} image{{ licensing.length === 1 ? '' : 's' }} to license</span>

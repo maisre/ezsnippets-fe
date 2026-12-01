@@ -17,6 +17,17 @@ export interface LicensingResponse {
    * action is hidden when false.
    */
   collectionsEnabled: boolean;
+  /**
+   * Free stock photos on the page/layout, per source (e.g. Pixabay). Nothing
+   * to buy for these; shown so "nothing to license" is not a surprise.
+   */
+  freeImages?: FreeImageCount[];
+}
+
+export interface FreeImageCount {
+  provider: string;
+  label: string;
+  count: number;
 }
 
 /** Response from the pages/layouts `/:id/collection` (generate) endpoint. */
