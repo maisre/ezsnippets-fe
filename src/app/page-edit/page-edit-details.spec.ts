@@ -68,6 +68,16 @@ describe('PageEdit details form', () => {
     httpMock
       .match((r) => r.url.endsWith('/orgs/favorites'))
       .forEach((r) => r.flush({ favorites: [] }));
+    // The image fill panel asks which photo sources the server offers.
+    httpMock
+      .match((r) => r.url.endsWith('/images/providers'))
+      .forEach((r) =>
+        r.flush({
+          providers: [
+            { id: 'pixabay', label: 'Pixabay', homepage: 'https://pixabay.com/', license: 'free', credit: 'Photos from Pixabay' },
+          ],
+        }),
+      );
   });
 
   afterEach(() => httpMock.verify());
@@ -267,7 +277,7 @@ describe('PageEdit details form', () => {
         imageFill: { mode: 'quick', fellBack: false, requested: 3, filled: 3 },
       });
 
-      expect(component.imagesNotice).toBe('Filled 3 image slots.');
+      expect(component.imagesNotice).toBe('Filled 3 image slots with photos from Pixabay.');
     });
 
     it('closes an open confirm when its action runs', () => {

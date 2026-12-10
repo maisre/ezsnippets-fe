@@ -81,6 +81,8 @@ export class LayoutsService {
       direction?: string;
       replaceExisting?: boolean;
       onlyMissing?: boolean;
+      /** Photo source id; the server's default when omitted. */
+      provider?: string;
     } = {},
   ): Observable<Layout & { imageFill?: ImageFillSummary }> {
     return this.http.post<Layout & { imageFill?: ImageFillSummary }>(

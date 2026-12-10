@@ -99,7 +99,6 @@
           </div>
           <p class="brief-hint">
             AI uses this to write copy, pick images and suggest keywords.
-            <span class="brief-nudge" *ngIf="!details.description.trim()">A sentence or two here gives much better results.</span>
           </p>
           <p class="form-error" *ngIf="detailsError && !showDetails">{{ detailsError }}</p>
           <div class="detail-actions" *ngIf="briefDirty">
@@ -125,7 +124,7 @@
               *ngIf="textCustomizedCount() === 0"
               type="button"
               class="customize-button"
-              [disabled]="aiBusy || snippetCount() === 0"
+              [disabled]="aiBusy || snippetCount() === 0 || !!briefGap"
               (click)="customize(false)"
             >
               {{ customizing ? 'Writing…' : 'Write copy with AI' }}
@@ -134,7 +133,7 @@
               *ngIf="textCustomizedCount() > 0 && textMissingCount() > 0"
               type="button"
               class="customize-button"
-              [disabled]="aiBusy"
+              [disabled]="aiBusy || !!briefGap"
               (click)="customize(true)"
             >
               {{ customizing ? 'Writing…' : 'Write ' + textMissingCount() + ' missing' }}
@@ -143,11 +142,15 @@
               *ngIf="textCustomizedCount() > 0"
               type="button"
               class="customize-button secondary"
-              [disabled]="aiBusy"
+              [disabled]="aiBusy || !!briefGap"
               (click)="confirming = 'copy'"
             >
               {{ customizing ? 'Writing…' : 'Rewrite all' }}
             </button>
+            <span class="ai-why" *ngIf="briefGap" tabindex="0" role="note" [attr.aria-label]="briefGap">
+              <span class="ai-why-icon" aria-hidden="true">i</span>
+              <span class="ai-why-tip" aria-hidden="true">{{ briefGap }}</span>
+            </span>
           </div>
           <!-- Rewrite all replaces every text override, hand edits included. -->
           <div class="inline-confirm" *ngIf="confirming === 'copy'" role="group" aria-label="Confirm rewriting all copy">
@@ -189,6 +192,28 @@
             </button>
           </div>
 
+          <!-- Where the photos come from. Some sources require this credit
+               wherever their photos are offered; the picker shows only when
+               the server has more than one source switched on. -->
+          <p class="photo-source" *ngIf="photoSources.current as source">
+            <ng-container *ngIf="photoSources.sources.length > 1">
+              <label for="layoutPhotoSource">Photo source</label>
+              <select
+                id="layoutPhotoSource"
+                name="layoutPhotoSource"
+                [ngModel]="source.id"
+                (ngModelChange)="photoSources.select($event)"
+                [disabled]="aiBusy"
+              >
+                <option *ngFor="let s of photoSources.sources" [value]="s.id">
+                  {{ s.label }} ({{ s.license === 'paid' ? 'licensed' : 'free' }})
+                </option>
+              </select>
+            </ng-container>
+            <a [href]="source.homepage" target="_blank" rel="noopener">{{ source.credit || 'Photos from ' + source.label }}</a>
+            <span *ngIf="source.license === 'paid'">Added as previews to license before you publish.</span>
+          </p>
+
           <ng-container *ngIf="imageMode === 'quick'">
             <div class="keywords-row">
               <input
@@ -201,9 +226,13 @@
                 (keydown.enter)="$event.preventDefault()"
                 placeholder="e.g. craft brewery taproom"
               />
-              <button type="button" class="suggest-btn" [disabled]="suggestingKeywords || savingDetails" (click)="suggestKeywords()">
+              <button type="button" class="suggest-btn" [disabled]="suggestingKeywords || savingDetails || !!briefGap" (click)="suggestKeywords()">
                 {{ suggestingKeywords ? 'Thinking…' : 'Suggest with AI' }}
               </button>
+              <span class="ai-why" *ngIf="briefGap" tabindex="0" role="note" [attr.aria-label]="briefGap">
+              <span class="ai-why-icon" aria-hidden="true">i</span>
+              <span class="ai-why-tip" aria-hidden="true">{{ briefGap }}</span>
+            </span>
             </div>
             <div class="keyword-chips" *ngIf="keywordSuggestions.length">
               <button
@@ -244,7 +273,7 @@
               *ngIf="imageSlotsFilled() === 0"
               type="button"
               class="customize-button images"
-              [disabled]="aiBusy || imageSlotCount() === 0"
+              [disabled]="aiBusy || imageSlotCount() === 0 || smartBlocked"
               (click)="findImages()"
             >
               {{ findingImages ? 'Finding images…' : imageMode === 'quick' ? 'Fill images' : 'Find images with AI' }}
@@ -253,7 +282,7 @@
               *ngIf="imageSlotsFilled() > 0 && imageSlotsEmpty() > 0"
               type="button"
               class="customize-button images"
-              [disabled]="aiBusy"
+              [disabled]="aiBusy || smartBlocked"
               (click)="findImages({ onlyMissing: true })"
             >
               {{ findingImages ? 'Finding images…' : (imageMode === 'quick' ? 'Fill ' : 'Find images for ') + imageSlotsEmpty() + ' empty' }}
@@ -262,11 +291,15 @@
               *ngIf="imageSlotsFilled() > 0"
               type="button"
               class="customize-button images secondary"
-              [disabled]="aiBusy"
+              [disabled]="aiBusy || smartBlocked"
               (click)="confirming = 'images'"
             >
               {{ findingImages ? 'Finding images…' : 'Redo all images' }}
             </button>
+            <span class="ai-why" *ngIf="smartBlocked" tabindex="0" role="note" [attr.aria-label]="briefGap + ' Quick fill works without it.'">
+              <span class="ai-why-icon" aria-hidden="true">i</span>
+              <span class="ai-why-tip" aria-hidden="true">{{ briefGap }} Quick fill works without it.</span>
+            </span>
           </div>
           <!-- Redo all replaces every image override: stock picks and uploads alike. -->
           <div class="inline-confirm" *ngIf="confirming === 'images'" role="group" aria-label="Confirm replacing all images">
@@ -648,7 +681,7 @@
       <div class="ck-body">
         <div class="t">{{ textMissingCount() === 0 ? 'All snippets have customized text' : textMissingCount() + ' snippet(s) still need text' }}</div>
       </div>
-      <button *ngIf="textMissingCount() > 0" type="button" class="btn sm" [disabled]="customizing" (click)="customize(true)">Fix</button>
+      <button *ngIf="textMissingCount() > 0" type="button" class="btn sm" [disabled]="customizing || !!briefGap" [attr.title]="briefGap || null" (click)="customize(true)">Fix</button>
     </div>
     <div class="check">
       <span class="ck-ic" [class.ok]="imageSlotsEmpty() === 0" [class.warn]="imageSlotsEmpty() > 0">{{ imageSlotsEmpty() === 0 ? '✓' : '!' }}</span>

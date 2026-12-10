@@ -19,6 +19,7 @@ import {
   Template,
   ImageFillMode,
   ImageFillSummary,
+  ownImageNote,
 } from '../models';
 import { TemplatePicker } from '../template-picker/template-picker';
 import { SaveTemplateDialog } from '../save-template-dialog/save-template-dialog';
@@ -38,6 +39,8 @@ import {
   imagesDone,
 } from '../editor/readiness';
 import { FeedbackService } from '../feedback/feedback.service';
+import { PhotoSourcesService } from '../photo-sources.service';
+import { briefGap } from '../models/site-brief';
 import { THEME_PRESETS, ThemePreset, activeThemePreset } from '../editor/theme-presets';
 
 // Shown beside an AI action that was not run because the brief it reads could
@@ -75,6 +78,7 @@ export class PageEdit implements OnInit {
   // Public: the template reads it to gate the slug field and preview the URL.
   readonly shareLinks = inject(ShareLinkService);
   private feedback = inject(FeedbackService);
+  readonly photoSources = inject(PhotoSourcesService);
 
   constructor() {
     // Feedback sent while this editor is open carries the page and its
@@ -243,6 +247,7 @@ export class PageEdit implements OnInit {
 
   ngOnInit() {
     this.creators.load();
+    this.photoSources.load();
     this.pageId = this.route.snapshot.paramMap.get('id');
     if (this.pageId) {
       this.loadPage();
@@ -759,7 +764,7 @@ export class PageEdit implements OnInit {
    * others untouched; omit it to re-customize the whole page.
    */
   customize(onlyMissing = false) {
-    if (!this.pageId || this.customizing || this.savingDetails) return;
+    if (!this.pageId || this.customizing || this.savingDetails || this.briefGap) return;
     this.confirming = null;
     this.customizing = true;
     this.customizeError = '';
@@ -865,7 +870,7 @@ export class PageEdit implements OnInit {
    * alone); replaceExisting redoes every slot on the targeted snippets.
    */
   findImages(opts: { onlyMissing?: boolean; replaceExisting?: boolean } = {}) {
-    if (!this.pageId || this.findingImages || this.savingDetails) return;
+    if (!this.pageId || this.findingImages || this.savingDetails || this.smartBlocked) return;
 
     this.confirming = null;
     this.findingImages = true;
@@ -895,6 +900,7 @@ export class PageEdit implements OnInit {
         direction: quick ? undefined : this.imageDirection.trim() || undefined,
         onlyMissing: opts.onlyMissing,
         replaceExisting: opts.replaceExisting,
+        provider: this.photoSources.current?.id,
       })
       .subscribe({
         next: (data) => {
@@ -922,12 +928,16 @@ export class PageEdit implements OnInit {
     if (summary.fellBack) {
       return `AI image search is unavailable right now, so we filled images from "${summary.keywords}". Try Smart fill again later.`;
     }
-    if (summary.requested === 0) return 'No image slots needed filling.';
+    const own = ownImageNote(summary);
+    if (summary.requested === 0) {
+      return own ? `No photos were needed.${own}` : 'No image slots needed filling.';
+    }
     if (summary.filled < summary.requested) {
       const partial = `Filled ${summary.filled} of ${summary.requested} image slots.`;
-      return summary.mode === 'quick' ? `${partial} Broader keywords will find more.` : partial;
+      return (summary.mode === 'quick' ? `${partial} Broader keywords will find more.` : partial) + own;
     }
-    return `Filled ${summary.filled} image slot${summary.filled === 1 ? '' : 's'}.`;
+    const from = this.photoSources.current ? ` with photos from ${this.photoSources.current.label}` : '';
+    return `Filled ${summary.filled} image slot${summary.filled === 1 ? '' : 's'}${from}.${own}`;
   }
 
   private imageFillError(error: any): string {
@@ -941,7 +951,7 @@ export class PageEdit implements OnInit {
 
   /** One small AI call for keyword ideas. Typing keywords still works if it fails. */
   suggestKeywords() {
-    if (!this.pageId || this.suggestingKeywords || this.savingDetails) return;
+    if (!this.pageId || this.suggestingKeywords || this.savingDetails || this.briefGap) return;
     this.suggestingKeywords = true;
     this.keywordsError = '';
     // Suggestions come from the brief, so an unsaved one is saved first.
@@ -1027,6 +1037,19 @@ export class PageEdit implements OnInit {
     this.details.name = this.page?.name ?? '';
     this.details.slug = this.page?.slug ?? '';
     this.detailsError = '';
+  }
+
+  /**
+   * What the brief still needs before AI can run, or '' when it is ready. Read
+   * from the form, not the saved page: every AI action saves the brief first.
+   */
+  get briefGap(): string {
+    return briefGap(this.details);
+  }
+
+  /** Smart fill is AI; Quick fill is a plain keyword search and needs no brief. */
+  get smartBlocked(): boolean {
+    return this.imageMode === 'smart' && !!this.briefGap;
   }
 
   /** True while anything that reads the brief is saving or running. */
