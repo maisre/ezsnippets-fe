@@ -305,7 +305,7 @@ describe('PageEdit details form', () => {
       expect(req.request.body.colorVariables.length).toBe(8);
       expect(req.request.body.colorVariables).toContain({
         variable: '--accent-color1',
-        value: '#a33a2b',
+        value: coral.colors['--accent-color1'],
       });
       req.flush({
         ...PAGE,
