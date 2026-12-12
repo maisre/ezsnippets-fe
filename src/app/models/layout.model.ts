@@ -1,4 +1,5 @@
 import { SnippetOverride } from './snippet.model';
+import { PageColorVariable } from './page.model';
 
 export interface SubPage {
   name: string;
@@ -23,6 +24,11 @@ export interface Layout {
    * another. Keeps its customizations; never rendered, licensed or exported.
    */
   scratchPad?: SnippetOverride[];
+  /**
+   * The site's theme palette, applied to every subpage. Empty or absent means
+   * the template defaults. Same shape as a page's; see editor/theme-presets.ts.
+   */
+  colorVariables?: PageColorVariable[];
   org?: string;
   createdBy?: string;
   createdAt?: string;

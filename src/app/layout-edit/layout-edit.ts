@@ -36,6 +36,7 @@ import { SnippetsService } from '../snippets.service';
 import { runtimeConfig, snippetThumbUrl } from '../runtime-config';
 import { CreatorLabelsService } from '../creator-labels.service';
 import { FeedbackService } from '../feedback/feedback.service';
+import { THEME_PRESETS, ThemePreset, activeThemePreset } from '../editor/theme-presets';
 import { PhotoSourcesService } from '../photo-sources.service';
 import { briefGap } from '../models/site-brief';
 import {
@@ -280,6 +281,49 @@ export class LayoutEdit implements OnInit {
   /** ez-view content & image editor (gated by the session cookie). */
   openEditContent() {
     if (this.layoutId) window.open(`${this.viewUrl}/edit/layout/${this.layoutId}`, '_blank');
+  }
+
+  /** The content editor, opened on its colour panel. */
+  openThemeEditor() {
+    if (this.layoutId) window.open(`${this.viewUrl}/edit/layout/${this.layoutId}#theme`, '_blank');
+  }
+
+  // --- Theme (one-click palettes for the whole site) ---
+  readonly themePresets = THEME_PRESETS;
+  /** Name of the palette being applied, while its request is in flight. */
+  applyingTheme: string | null = null;
+  themeError = '';
+
+  /**
+   * The palette the site is on, or null when its colours match none of them
+   * (shown as "Custom"). No saved colours means the template defaults, which
+   * resolve to whichever preset equals them.
+   */
+  get activeTheme(): string | null {
+    return activeThemePreset(this.layout?.colorVariables)?.name ?? null;
+  }
+
+  applyTheme(preset: ThemePreset) {
+    if (!this.layoutId || this.applyingTheme || this.activeTheme === preset.name) return;
+    this.applyingTheme = preset.name;
+    this.themeError = '';
+    this.layoutsService.setLayoutColors(this.layoutId, preset.colors).subscribe({
+      next: (updated) => {
+        // Only the colours: the rest of the response can be older than a
+        // structure save that is still in flight.
+        if (this.layout) {
+          this.layout = { ...this.layout, colorVariables: updated.colorVariables ?? [] };
+        }
+        this.applyingTheme = null;
+        this.refreshPreview();
+      },
+      error: (error) => {
+        this.applyingTheme = null;
+        this.themeError =
+          error?.error?.message ?? 'Could not apply that palette. Please try again.';
+        console.error('Error applying theme:', error);
+      },
+    });
   }
 
   /** The content editor, opened with this snippet already selected. */

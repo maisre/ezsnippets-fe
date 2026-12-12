@@ -56,6 +56,19 @@ export class LayoutsService {
   }
 
   /**
+   * Set the site's theme palette. The list replaces the stored colours, so
+   * send every variable of the palette. Returns the updated layout.
+   */
+  setLayoutColors(layoutId: string, colors: Record<string, string>): Observable<Layout> {
+    return this.http.put<Layout>(`${runtimeConfig.apiUrl}/layouts/${layoutId}/colors`, {
+      colorVariables: Object.entries(colors).map(([variable, value]) => ({
+        variable,
+        value,
+      })),
+    });
+  }
+
+  /**
    * Run AI text customization. Pass onlyMissing to customize just the snippets
    * that were never customized (e.g. ones added after an earlier run), leaving
    * the rest untouched; omit it to re-customize the whole layout.
